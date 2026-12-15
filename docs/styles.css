@@ -158,18 +158,6 @@ h2 { font-size: 1.5rem; margin: 0; letter-spacing: -.025em; font-weight: 740; }
 .section-heading .market-tag { white-space: nowrap; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 650; color: var(--ink); }
 .currency { border-left: 1px solid var(--line); padding-left: 8px; color: var(--muted); font-weight: 550; }
 
-/* Highlights */
-.highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.highlight { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); font: inherit; color: inherit; min-width: 0; }
-button.highlight { transition: border-color .15s, transform .15s, box-shadow .15s; }
-button.highlight:hover { border-color: var(--tint-line); transform: translateY(-1px); box-shadow: var(--shadow-lift); }
-button.highlight::after { content: "Filter"; align-self: flex-start; margin-top: 8px; font-size: .72rem; font-weight: 700; color: var(--accent); background: var(--tint); border-radius: 999px; padding: 2px 9px; }
-button.highlight[data-action="sort"]::after { content: "Sort"; }
-button.highlight[aria-pressed="true"] { border-color: var(--accent); background: linear-gradient(var(--tint), var(--surface) 80%); }
-button.highlight[aria-pressed="true"]::after { content: "Active ✓"; color: var(--on-accent); background: var(--accent); }
-.highlight-label { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.highlight-value { font-size: 1.75rem; font-weight: 780; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.highlight-note { font-size: .84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.3em; }
 
 /* Status bar */
 .dataset { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: .86rem; color: var(--muted); }
@@ -257,9 +245,6 @@ details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px
 summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
-@media (max-width: 860px) {
-  .highlights { grid-template-columns: repeat(3, minmax(150px, 1fr)); overflow-x: auto; padding-bottom: 2px; }
-}
 @media (max-width: 750px) {
   .shell { width: calc(100% - 32px); }
   .hero { min-height: 210px; margin-top: 18px; border-radius: 20px; }
@@ -279,12 +264,6 @@ summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 }
 /* Phones: each offer becomes a card with labelled values. */
 @media (max-width: 640px) {
-  .highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; }
-  .highlight { padding: 12px; border-radius: 14px; }
-  .highlight-label { font-size: .62rem; letter-spacing: .05em; line-height: 1.3; min-height: 2.6em; }
-  .highlight-value { font-size: 1.25rem; }
-  .highlight-note { font-size: .74rem; }
-  button.highlight::after { font-size: .66rem; padding: 1px 7px; }
   .table-scroll { overflow: visible; }
   table { min-width: 0; }
   thead { display: none; }

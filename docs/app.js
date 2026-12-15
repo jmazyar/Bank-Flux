@@ -96,7 +96,7 @@ function currency(value, digits = 0) {
 
 function format(value, kind, field) {
   if (value == null) return "—";
-  if (kind === "money") return currency(value, field === "estimate" ? 2 : 0);
+  if (kind === "money") return currency(value, value === 0 ? 0 : 2);
   if (kind === "cap") return value === 0 ? "No stated limit" : currency(value);
   if (kind === "percent") return `${value}%`;
   if (kind === "months") return value ? `${value} mo.` : "Standard rate";
@@ -209,7 +209,7 @@ function providerCell(offer) {
   initial.setAttribute("aria-hidden", "true");
   const label = element("div");
   label.append(element("strong", offer.bank), element("small", offer.name));
-  if (offer.verification_source === "comparison") label.append(element("small", "Comparison source"));
+  if (offer.verification_source === "comparison") label.append(element("span", "Comparison site", "source-badge"));
   if (offer.bank_logo) {
     const logo = element("img", null, "provider-logo");
     logo.alt = "";
@@ -270,8 +270,11 @@ function renderRows() {
     return (key === "estimate" || key === "rate" ? right - left : left - right) || byBank;
   });
   const headers = element("tr");
-  for (const label of ["Provider", ...comparisonColumns(config).map(([, title]) => title), "Details"]) {
-    const header = element("th", label);
+  const numeric = new Set(["money", "percent", "months"]);
+  const columns = comparisonColumns(config);
+  for (const [index, label] of ["Provider", ...columns.map(([, title]) => title), "Details"].entries()) {
+    const kind = columns[index - 1]?.[2];
+    const header = element("th", label, numeric.has(kind) ? "num" : index > columns.length ? "action" : null);
     header.scope = "col";
     headers.append(header);
   }
@@ -282,16 +285,20 @@ function renderRows() {
     for (const [field, , kind] of comparisonColumns(config)) {
       const value = field === "estimate" ? estimate : offer.terms[field];
       const label = format(value, kind, field);
-      const cell = element("td");
+      const cell = element("td", null, numeric.has(kind) ? "num" : null);
       if ((field === "fee" || field === "annual_fee") && value === 0) {
         cell.append(element("span", label, "good"));
+      } else if (value == null) {
+        const none = element("span", label, "none");
+        none.title = "Not stated by the source";
+        cell.append(none);
       } else {
         cell.textContent = label;
       }
       row.append(cell);
     }
-    const cell = element("td");
-    const button = element("button", "View details", "plain");
+    const cell = element("td", null, "action");
+    const button = element("button", "Details", "details-button");
     button.type = "button";
     button.setAttribute("aria-label", `View details for ${offer.bank} ${offer.name}`);
     button.addEventListener("click", () => showOffer(offer, estimate));

@@ -1,6 +1,6 @@
 # Bank Flux
 
-**[Open the Bank Flux website](https://jmazyar.github.io/bank-flux/)**
+**[Open the Bank Flux website](https://jmazyar.github.io/Bank-Flux/)**
 
 Compare current accounts, credit cards, and savings accounts in Australia, Canada, France, Germany, Hong Kong, Ireland, New Zealand, Singapore, Spain, Switzerland, the UK, and the US. Filter by fees or card type, estimate savings interest, and open **View details** for provider links and terms.
 

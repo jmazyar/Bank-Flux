@@ -27,6 +27,29 @@ themeSwitch.addEventListener("click", () => {
   }
 });
 
+const palettes = ["indigo", "ocean", "forest", "coral", "plum"];
+function applyPalette(palette) {
+  document.documentElement.dataset.palette = palette;
+  for (const input of document.querySelectorAll('input[name="palette"]')) input.checked = input.value === palette;
+}
+let savedPalette;
+try {
+  savedPalette = localStorage.getItem("bank-flux-palette");
+} catch {
+  // Use the default palette when browser storage is unavailable.
+}
+// A ?palette= link previews a palette without changing the saved choice.
+const linkedPalette = new URLSearchParams(location.search).get("palette");
+applyPalette([linkedPalette, savedPalette].find(palette => palettes.includes(palette)) ?? "indigo");
+byId("palette-menu").addEventListener("change", event => {
+  applyPalette(event.target.value);
+  try {
+    localStorage.setItem("bank-flux-palette", event.target.value);
+  } catch {
+    // Keep the palette for this page.
+  }
+});
+
 const categories = {
   checking: {
     heading: "Current accounts",
@@ -131,13 +154,14 @@ function openDialog(title, content) {
   dialog.showModal();
 }
 
-byId("method").addEventListener("click", () => openDialog("Methodology", [
+const methodology = () => openDialog("Methodology", [
   element("p", "Current accounts show the standard monthly fee before any waiver. Use the fee filter to find accounts with no monthly fee, a waivable fee, or a fixed fee. See offer details for qualifying balance, funding and eligibility rules."),
   element("p", "Cards are grouped by credit, charge or debit. Purchase APR and cash withdrawal terms can differ. Select Details to see the available terms."),
   element("p", "Purchase columns show card issuer fees. Euro-area markets show fees for euro purchases in the EU/EEA. The other markets show fees for domestic purchases in their local currency. Foreign-currency fees apply when the purchase currency differs from the account or card billing currency. ATM charges are shown separately."),
   element("p", "Savings estimates use simple interest before tax, with a constant balance and unchanged rates. The introductory rate applies up to its duration and cap. Any remaining balance and time use the ongoing rate. A dash indicates missing information."),
   element("p", "The update service checks configured provider documents. Offers stay listed with their last confirmation date until a successful check shows the product was withdrawn or its terms changed. A source that is temporarily unreachable does not remove an offer."),
-]));
+]);
+document.querySelectorAll("[data-method]").forEach(button => button.addEventListener("click", methodology));
 
 function sourceLink(url, label) {
   const link = element("a", label);
@@ -282,10 +306,11 @@ function renderRows() {
   byId("rows").replaceChildren(...rows.map(({offer, estimate}) => {
     const row = element("tr");
     row.append(providerCell(offer));
-    for (const [field, , kind] of comparisonColumns(config)) {
+    for (const [field, title, kind] of columns) {
       const value = field === "estimate" ? estimate : offer.terms[field];
       const label = format(value, kind, field);
       const cell = element("td", null, numeric.has(kind) ? "num" : null);
+      cell.dataset.label = title;
       if ((field === "fee" || field === "annual_fee") && value === 0) {
         cell.append(element("span", label, "good"));
       } else if (value == null) {
@@ -315,6 +340,62 @@ function renderRows() {
   byId("count").textContent = loading ? "Loading…" : error ? "Offers unavailable" : `${rows.length} ${rows.length === 1 ? "offer" : "offers"}`;
   const note = category === "savings" ? "Estimated interest before tax" : "All fees in local currency";
   byId("table-note").textContent = rows.length ? note : "";
+  renderHighlights();
+}
+
+function best(field, pick) {
+  return offers.reduce((top, offer) => {
+    const value = offer.terms[field];
+    return typeof value === "number" && pick(value) && (!top || value > top.terms[field]) ? offer : top;
+  }, null);
+}
+
+function lowest(field) {
+  return offers.reduce((low, offer) => {
+    const value = offer.terms[field];
+    return typeof value === "number" && value > 0 && (!low || value < low.terms[field]) ? offer : low;
+  }, null);
+}
+
+// Three quick facts about this market and category; most double as one-click filters.
+function renderHighlights() {
+  const total = offers.length;
+  const count = test => offers.filter(({terms}) => test(terms)).length;
+  const cards = [{label: "Offers compared", value: loading ? "…" : String(total), note: markets?.[market.value]?.name ?? ""}];
+  if (category === "checking") {
+    cards.push({label: "No monthly fee", value: String(count(terms => terms.fee === 0)), note: `of ${total} accounts`,
+      control: 'input[name="account-fee"][value="free"]'});
+    const cheapest = lowest("fee");
+    cards.push({label: "Lowest paid fee", value: cheapest ? format(cheapest.terms.fee, "money") : "—", note: cheapest ? `${cheapest.bank} · per month` : "No paid accounts listed"});
+  } else if (category === "cards") {
+    cards.push({label: "No annual fee", value: String(count(terms => terms.annual_fee === 0)), note: `of ${total} cards`, control: "#no-annual-fee"});
+    cards.push({label: "No foreign-currency fee", value: String(count(terms => hasNoPurchaseFee(terms.fx))), note: `of ${total} cards`, control: "#no-fx-fee"});
+  } else {
+    const top = best("rate", () => true);
+    cards.push({label: "Best headline rate", value: top ? format(top.terms.rate, "percent") : "—", note: top ? top.bank : "No rates listed", sort: "rate"});
+    const ongoing = best("ongoing", () => true);
+    cards.push({label: "Best ongoing rate", value: ongoing ? format(ongoing.terms.ongoing, "percent") : "—", note: ongoing ? `${ongoing.bank} · after any intro` : "No rates listed"});
+  }
+  byId("highlights").replaceChildren(...cards.map(({label, value, note, control, sort: sortKey}) => {
+    const actionable = Boolean(control || sortKey) && !loading && total > 0;
+    const card = element(actionable ? "button" : "div", null, "highlight");
+    if (actionable) {
+      card.type = "button";
+      card.dataset.action = control ? "filter" : "sort";
+      const input = control && document.querySelector(control);
+      const active = input ? input.checked : sort.value === sortKey;
+      card.setAttribute("aria-pressed", active);
+      card.title = input ? (active ? "Remove this filter" : "Show only these offers") : "Sort by this";
+      card.addEventListener("click", () => {
+        if (input) input.checked = !input.checked;
+        else sort.value = sortKey;
+        renderRows();
+      });
+    }
+    card.append(element("span", label, "highlight-label"), element("strong", loading ? "…" : value, "highlight-value"),
+      element("span", loading ? "" : note, "highlight-note"));
+    return card;
+  }));
 }
 
 function showLatestVerification() {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="indigo">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,8 +14,19 @@
     <div class="shell topbar-inner">
       <a class="brand" href="./" aria-label="Bank Flux home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>Bank <span class="brand-accent">Flux</span></span></a>
       <div class="top-actions">
-        <button type="button" class="theme-switch" id="theme" aria-label="Dark mode" aria-pressed="false" title="Toggle light and dark mode"><span aria-hidden="true">◐</span></button>
-        <button class="plain" id="method" type="button">Methodology</button>
+        <button class="plain method-link" id="method" type="button" data-method>Methodology</button>
+        <button type="button" class="icon-button" id="palette-button" popovertarget="palette-menu" aria-label="Colour theme" title="Colour theme"><span class="palette-dot" aria-hidden="true"></span></button>
+        <div id="palette-menu" class="palette-menu" popover aria-label="Colour theme">
+          <p class="palette-title">Colour theme</p>
+          <div class="palette-options" role="radiogroup" aria-label="Colour theme">
+            <label class="swatch"><input type="radio" name="palette" value="indigo"><span class="swatch-color" data-swatch="indigo" aria-hidden="true"></span>Indigo</label>
+            <label class="swatch"><input type="radio" name="palette" value="ocean"><span class="swatch-color" data-swatch="ocean" aria-hidden="true"></span>Ocean</label>
+            <label class="swatch"><input type="radio" name="palette" value="forest"><span class="swatch-color" data-swatch="forest" aria-hidden="true"></span>Forest</label>
+            <label class="swatch"><input type="radio" name="palette" value="coral"><span class="swatch-color" data-swatch="coral" aria-hidden="true"></span>Coral</label>
+            <label class="swatch"><input type="radio" name="palette" value="plum"><span class="swatch-color" data-swatch="plum" aria-hidden="true"></span>Plum</label>
+          </div>
+        </div>
+        <button type="button" class="icon-button theme-switch" id="theme" aria-label="Dark mode" aria-pressed="false" title="Toggle light and dark mode"><span aria-hidden="true">◐</span></button>
         <label class="market-control"><span id="market-flag" aria-hidden="true">🇩🇪</span><select id="market" aria-label="Country"><option value="DE">Germany</option></select></label>
       </div>
     </div>
@@ -39,6 +50,7 @@
         <div><h2 id="comparison-title">Current accounts</h2><p id="comparison-description">Compare account fees, card purchase fees and ATM access.</p></div>
         <p class="market-tag"><span id="country-flag" aria-hidden="true">🇩🇪</span><span id="country-name">Germany</span><span class="currency" id="currency">EUR</span></p>
       </div>
+      <div class="highlights" id="highlights" aria-live="polite"></div>
       <div class="dataset">
         <span class="info-icon" aria-hidden="true">i</span>
         <p id="refresh-status" role="status">Open an offer for its source and check date.</p>
@@ -89,7 +101,7 @@
         <div class="table-footer"><span id="count" role="status">Loading offers…</span><span id="table-note"></span></div>
       </div>
     </section>
-    <footer class="footer"><span>Bank Flux</span><span>Rates and fees can change. Check provider terms before applying.</span></footer>
+    <footer class="footer"><span>Bank Flux</span><span>Rates and fees can change. Check provider terms before applying. <button class="plain" type="button" data-method>How we compare</button></span></footer>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-heading"><h2 id="dialog-title">Methodology</h2><form method="dialog"><button class="close" aria-label="Close">×</button></form></div>

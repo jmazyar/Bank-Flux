@@ -255,6 +255,16 @@ def initialize_workspace():
                             homes.setdefault(country, home)
                 write_json(path, providers)
             write_json(version, 12)
+        if current_version < 13:
+            if existing_config:
+                add_comparison_defaults(destination, "DE", [
+                    "https://www.finanztip.de/tagesgeld/", "https://www.finanztip.de/kreditkarten/",
+                ])
+                add_comparison_defaults(destination, "FR", [
+                    "https://www.detective-banque.fr/comparatif-de-livrets-depargne-trouver-la-meilleure-offre-en-ligne/",
+                ])
+                add_comparison_defaults(destination, "CA", ["https://www.ratehub.ca/credit-cards/no-fee"])
+            write_json(version, 13)
 
         for name in (*LEGACY_MARKERS, ".initialized", "data/.initialized"):
             marker = destination / name

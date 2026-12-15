@@ -9,7 +9,10 @@ import re
 import socket
 import sqlite3
 import subprocess
+import threading
 import time
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -23,8 +26,8 @@ from banks import download, seed_providers, sync_directories
 from discovery import discover_products, save_bank_snapshots
 from workspace import database_path, initialize_workspace, load_config
 from websearch import (alternate_condition_urls, comparison_documents, comparison_rows,
-                       condition_urls, learn_comparison_page, market_names, review_learned_comparisons,
-                       search_enabled, searched_products)
+                       condition_urls, learn_comparison_page, market_names, prefetch_country,
+                       review_learned_comparisons, search_enabled, searched_products)
 from catalog import COUNTRIES, FIELDS, REQUIRED, connect, payment_fees
 
 MAX_SOURCE_BYTES = 8 * 1024 * 1024
@@ -36,6 +39,36 @@ BLOCKED_RETRY_SECONDS = 86400
 
 class AccessBlocked(OSError):
     pass
+
+
+def inflate(body, encoding):
+    """Decode a gzip response body without letting it expand past the download limit."""
+    encoding = (encoding or "identity").strip().lower()
+    if encoding == "identity":
+        return body
+    if encoding not in ("gzip", "x-gzip"):
+        raise ValueError(f"Unsupported content encoding: {encoding}")
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        data = decoder.decompress(body, MAX_SOURCE_BYTES + 1)
+    except zlib.error as error:
+        raise ValueError("Corrupt compressed response") from error
+    if len(data) > MAX_SOURCE_BYTES or decoder.unconsumed_tail:
+        raise ValueError("Source exceeds the download limit")
+    return data
+
+
+def blocked_record(key, error):
+    delay = BLOCKED_RETRY_SECONDS
+    retry_after = error.headers.get("Retry-After", "") if error.headers else ""
+    if retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 9:
+        delay = max(delay, int(retry_after))
+    error.close()
+    return key, error.code, 0 if error.code == 403 else int(time.time()) + delay
+
+
+def blocked_action(code):
+    return "automatic retries disabled" if code == 403 else "retry deferred"
 
 
 def fetch_with_cooldown(database, url, fetch, *, force=False):
@@ -53,16 +86,10 @@ def fetch_with_cooldown(database, url, fetch, *, force=False):
     except HTTPError as error:
         if error.code not in (403, 429):
             raise
-        delay = BLOCKED_RETRY_SECONDS
-        retry_after = error.headers.get("Retry-After", "") if error.headers else ""
-        if retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 9:
-            delay = max(delay, int(retry_after))
+        record = blocked_record(key, error)
         with database:
-            database.execute("INSERT OR REPLACE INTO blocked_sources VALUES (?, ?, ?)",
-                             (key, error.code, 0 if error.code == 403 else int(time.time()) + delay))
-        error.close()
-        action = "automatic retries disabled" if error.code == 403 else "retry deferred"
-        raise AccessBlocked(f"Source returned HTTP {error.code}; {action}") from error
+            database.execute("INSERT OR REPLACE INTO blocked_sources VALUES (?, ?, ?)", record)
+        raise AccessBlocked(f"Source returned HTTP {error.code}; {blocked_action(error.code)}") from error
     if blocked:
         with database:
             database.execute("DELETE FROM blocked_sources WHERE url = ?", (key,))
@@ -123,12 +150,16 @@ def sources():
 
 def fetch_source(url, restricted_host=None):
     opener = build_opener(HTTPSOnly(restricted_host))
-    with opener.open(Request(url, headers={"User-Agent": "BankFlux/1.0 (public product terms monitor)"}), timeout=30) as response:
+    headers = {"User-Agent": "BankFlux/1.0 (public product terms monitor)", "Accept-Encoding": "gzip",
+               "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.8"}
+    with opener.open(Request(url, headers=headers), timeout=30) as response:
         body = response.read(MAX_SOURCE_BYTES + 1)
         content_type = response.headers.get_content_type()
         charset = response.headers.get_content_charset() or "utf-8"
+        encoding = response.headers.get("Content-Encoding")
     if len(body) > MAX_SOURCE_BYTES:
         raise ValueError("Source exceeds the download limit")
+    body = inflate(body, encoding)
     if content_type == "application/pdf" or body.startswith(b"%PDF"):
         result = subprocess.run(["pdftotext", "-layout", "-", "-"], input=body,
                                 capture_output=True, timeout=30, check=True)
@@ -412,7 +443,11 @@ def remember_source(database, source_id, version, status, researched_at=None):
     """, (source_id, version, status, now(), researched_at))
 
 
-def fetch_review_page(url):
+def same_site(first, second):
+    return first.removeprefix("www.") == second.removeprefix("www.")
+
+
+def fetch_review_page(url, redirects=3):
     address = urlsplit(url)
     host = address.hostname
     if (address.scheme != "https" or not host or "." not in host or address.username
@@ -436,17 +471,23 @@ def fetch_review_page(url):
 
     try:
         for _ in range(3):
-            with closing(HTTPSConnection(host, timeout=8)) as connection:
+            with closing(HTTPSConnection(host, timeout=15)) as connection:
                 connection._create_connection = connect_public
                 path = address.path or "/"
                 if address.query:
                     path += "?" + address.query
-                connection.request("GET", path, headers={"User-Agent": "BankFlux/1.0 (public discovery)"})
+                connection.request("GET", path, headers={"User-Agent": "BankFlux/1.0 (public discovery)",
+                                                         "Accept": "text/html,application/xhtml+xml",
+                                                         "Accept-Encoding": "gzip"})
                 with connection.getresponse() as response:
                     if response.status >= 400:
                         raise HTTPError(url, response.status, response.reason, response.headers, None)
                     if response.status in (301, 302, 303, 307, 308):
                         target = urlsplit(urljoin(address.geturl(), response.getheader("Location") or ""))
+                        if target.scheme == "https" and target.netloc != address.netloc and redirects \
+                                and same_site(target.netloc, address.netloc):
+                            # Re-resolve and re-check the new host's addresses.
+                            return fetch_review_page(target.geturl(), redirects - 1)
                         if target.scheme != "https" or target.netloc != address.netloc:
                             raise ValueError("Comparison page redirected to another host")
                         address = target
@@ -456,6 +497,7 @@ def fetch_review_page(url):
                     body = response.read(MAX_SOURCE_BYTES + 1)
                     if len(body) > MAX_SOURCE_BYTES:
                         raise ValueError("Comparison page exceeds the download limit")
+                    body = inflate(body, response.getheader("Content-Encoding"))
                     return body.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
     except HTTPException as error:
         raise OSError("Comparison request failed") from error
@@ -616,8 +658,12 @@ def check_source(database, source, model, research=False, force=False, *, allow_
         print(f"{source_id}: verified")
         return "verified"
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+        # A source that cannot be reached says nothing about the product, so its last verified offer stays
+        # listed. A 404/410 or a page that no longer supports the terms is a confirmed change.
+        gone = isinstance(error, HTTPError) and error.code in (404, 410)
+        status = "unreachable" if isinstance(error, OSError) and not gone else "unconfirmed"
         with database:
-            save_check(database, source_id, digest, "unconfirmed", str(error)[:500])
+            save_check(database, source_id, digest, status, str(error)[:500])
             remember_source(database, source_id, version, "unconfirmed")
         print(f"{source_id}: {error}")
         return "unconfirmed"
@@ -647,7 +693,7 @@ BATCH_FIELDS = {"checking": "fee", "cards": "annual_fee", "savings": "rate"}
 BATCH_LABELS = {
     "checking": re.compile(r"monthly|per month|pro monat|monatlich|mensuel|mensual|mensile|月費|月费", re.I),
     "cards": re.compile(r"annual|per year|jahresgebühr|jährlich|annuel|anual|annuale|年費|年费", re.I),
-    "savings": re.compile(r"apy|interest|aer|zins|taux|interés|tasso|利率", re.I),
+    "savings": re.compile(r"apy|interest|aer|\brates?\b|zins|taux|interés|\btae\b|tasso|利率", re.I),
 }
 BATCH_SCHEMA = {
     "type": "array", "maxItems": 8, "items": {
@@ -750,32 +796,152 @@ TABLE_COLUMN_TYPES = {
 }
 
 
-def structured_comparison_products(page, country):
+EASY_ACCESS = re.compile(
+    r"easy.access|instant.access|withdraw(?:al|als)? any ?time|no withdrawal (?:limits|restrictions|penalt)|"
+    r"jederzeit|täglich verfügbar|täglich fällig|disponible à tout moment|prelievi in qualsiasi momento|隨時提款|随时取款",
+    re.I,
+)
+# Product types that are instant-access by definition (call money, French passbook savings, on-call
+# accounts), and withdrawal columns that state no limit. Accepted from the table itself, never from menus.
+ACCESS_EVIDENCE = re.compile(
+    EASY_ACCESS.pattern + r"|\btagesgeld|\blivrets?\b|on.call|call account|demand deposit|"
+    r"withdraw[^|]*\|\s*(?:unlimited|no limit|none)", re.I)
+URL_ACCESS_TERMS = {"tagesgeld": re.compile(r"\btagesgeld", re.I), "easy-access": EASY_ACCESS,
+                    "instant-access": EASY_ACCESS}
+HEADING_EXCLUDED = re.compile(
+    r"highest|\bmax|bonus|promo|intro|tfsa|\bup to\b|bis zu|top.?\d|above|einlagensicherung|\bnet\b|netto|"
+    r"after|below|rating|score|insurance|minimum|anzahl|eligib|tax|máx|boost|sur \d+ an|fin promo|"
+    r"\bfirst\b|1er|jusqu", re.I)
+HEADING_PATTERNS = (
+    ("product", re.compile(r"(?:provider|bank|anbieter|banque|banco)\s*(?:&|and|und|et|y|/)\s*"
+                           r"(?:account|product|produkt|konto|card|compte|cuenta)|bank account|"
+                           r"(?:livret|compte|account|card|carte|cuenta)\s*/\s*(?:banque|bank|banco)", re.I), "full"),
+    ("bank", re.compile(r"bank(?:/institution)?|brand|provider|issuer|institution|anbieter|banque|établissement|"
+                        r"banco|entidad|banca|銀行|银行|發卡機構|发卡机构", re.I), "full"),
+    ("name", re.compile(r"(?:[\w-]+ ){0,2}(?:product|account|card|credit card|konto|karte|kreditkarte|produit|compte|"
+                        r"carte|livret|producto|cuenta|tarjeta|prodotto|conto|carta|sparkonto|tagesgeldkonto)"
+                        r"(?: name| type| remunerada| de ahorro| épargne| d'épargne)?|產品|产品|戶口|账户|信用卡", re.I), "full"),
+    ("availability", re.compile(r"availab", re.I), "search"),
+    ("access", re.compile(r"\baccess\b|withdraw|verfügbar|retrait|retiro|prelievi|提款|取款", re.I), "search"),
+    ("savings", re.compile(r"\brates?\b|interest|\baer\b|\bapy\b|zins|taux|tipo|\btae\b|tasso|rendimiento|利率", re.I), "search"),
+    ("cards", re.compile(r"annual|jahresgebühr|jahresgebuehr|cotisation|cuota anual|canone annuale|年費|年费", re.I), "search"),
+    ("checking", re.compile(r"monthly|per month|monatlich|frais mensuels|cuota mensual|canone mensile|月費|月费", re.I), "search"),
+)
+VALUE_CELL = re.compile(r"\d+(?:[.,]\d+)?\s*%|[$€£]\s*\d|\d\s*(?:€|EUR|CHF|USD|GBP)", re.I)
+PRODUCT_WORDS = re.compile(r"\b(?:card|karte|visa|mastercard|amex|gold|platinum|account|konto|compte|cuenta|saver|"
+                           r"savings|rewards?|cash ?back|miles)\b", re.I)
+NOT_EASY_ACCESS = re.compile(r"fixed|notice|bond|certificate|term deposit|festgeld|kündigung|à terme|plazo fijo|vincolat|定期", re.I)
+GENERIC_NAMES = {"checking": "Current account", "cards": "Credit card", "savings": "Savings account"}
+
+
+def heading_field(cell):
+    text = " ".join(cell.replace("\xad", "").replace("\u200b", "").split()).casefold().strip(" :*")
+    if field := TABLE_COLUMN_TYPES.get(text):
+        return field
+    if not text or len(text) > 60 or HEADING_EXCLUDED.search(text):
+        return None
+    for field, pattern, mode in HEADING_PATTERNS:
+        if (pattern.fullmatch(text) if mode == "full" else pattern.search(text)):
+            return field
+    return None
+
+
+def known_provider(label, providers):
+    """The longest configured provider name that starts the label, as a whole word."""
+    key = label.casefold()
+    matches = [name for name in providers
+               if key.startswith(name.casefold()) and (len(key) == len(name) or not key[len(name)].isalnum())]
+    return max(matches, key=len, default=None)
+
+
+def split_product(label, providers):
+    for separator in (" - ", " – ", " — ", " | "):
+        if separator in label:
+            bank, name = (part.strip() for part in label.split(separator, 1))
+            if known_provider(bank, providers) == bank and 2 <= len(name) <= 100:
+                return bank, name
+    if (match := re.fullmatch(r"(.+?)\s+(?:from|by|von|de)\s+(.+)", label)) \
+            and known_provider(match[2], providers) == match[2]:
+        return match[2], label
+    if bank := known_provider(label, providers):
+        name = label
+        if name.casefold().endswith(" " + bank.casefold()):
+            name = name[:-len(bank)].strip()  # Some tables repeat the issuer after the card name.
+        return bank, name
+    return None
+
+
+def table_columns(row):
+    if any(VALUE_CELL.search(cell) for cell in row):
+        return None
+    positions = {}
+    for index, cell in enumerate(row):
+        if field := heading_field(cell):
+            positions[field] = None if field in positions else index
+    if not positions.keys() & {"bank", "name", "product"} and row and not row[0].strip():
+        positions["product"] = 0  # Many tables leave the product column heading blank.
+    columns = {field: index for field, index in positions.items() if index is not None}
+    values = columns.keys() & BATCH_FIELDS.keys()
+    # Card tables also list purchase rates, and savings tables may list account fees.
+    category = next((name for name in ("cards", "savings", "checking") if name in values), None)
+    if not category or not columns.keys() & {"bank", "name", "product"}:
+        return None
+    return columns, category
+
+
+def page_access(page, url=None):
+    """Easy-access evidence in the page's opening text, for tables without an access column.
+
+    Explicit easy-access statements count anywhere in the opening. Product-type terms such as
+    "Tagesgeld" also appear in site menus, so they count only when the page URL is about them too.
+    """
+    opening = page.get("text", "")[:2000]
+    patterns = [EASY_ACCESS]
+    path = urlsplit(url).path.casefold() if url else ""
+    patterns += [pattern for term, pattern in URL_ACCESS_TERMS.items() if term in path]
+    for pattern in patterns:
+        if match := pattern.search(opening):
+            return normalize(opening[max(0, match.start() - 60):match.end() + 60])
+    return None
+
+
+def structured_comparison_products(page, country, url=None):
     currency = COUNTRIES[country]["currency"]
+    providers = load_config("providers.json")
     for table in page.get("tables", ()):
-        columns = {}
-        category = None
+        columns, category, headings = {}, None, None
         for row in table:
-            positions = {}
-            for index, cell in enumerate(row):
-                field = TABLE_COLUMN_TYPES.get(cell.casefold().strip(" :"))
-                if field:
-                    positions[field] = None if field in positions else index
-            if {"bank", "name"} <= positions.keys():
-                columns = {field: index for field, index in positions.items() if index is not None}
-                categories = columns.keys() & BATCH_FIELDS.keys()
-                category = next(iter(categories)) if len(categories) == 1 else None
-                headings = row
+            if header := table_columns(row):
+                (columns, category), headings = header, row
                 continue
-            if not category or not {"bank", "name"} <= columns.keys() or len(row) != len(headings):
+            if not category or len(row) != len(headings):
                 continue
-            bank, name = (row[columns[key]] for key in ("bank", "name"))
+            if "bank" in columns and "name" in columns:
+                bank, name = row[columns["bank"]], row[columns["name"]]
+            elif "product" in columns or "name" in columns:
+                found = split_product(row[columns.get("product", columns.get("name"))], providers)
+                if not found:
+                    continue
+                bank, name = found
+            else:
+                label = row[columns["bank"]]
+                found = split_product(label, providers)
+                if not found and PRODUCT_WORDS.search(label):
+                    continue  # A product name in the bank column, from an unknown provider.
+                bank, name = found or (label, GENERIC_NAMES[category])
+            bank, name = normalize(bank), normalize(name)
             if not all(2 <= len(value) <= 100 for value in (bank, name)):
                 continue
             column = columns[category]
             value = comparison_cell_value(row[column], category, currency)
-            quote = f"{headings[column]} | {row[column]}"
-            access = row[columns["access"]] if "access" in columns else None
+            quote = f"{normalize(headings[column])} | {row[column]}"
+            access = f"{normalize(headings[columns['access']])} | {row[columns['access']]}" if "access" in columns else None
+            if category == "savings":
+                if NOT_EASY_ACCESS.search(" ".join(row)):
+                    continue
+                if "access" not in columns:
+                    in_table = " | ".join(part for part in (normalize(" ".join(headings)), bank, name) if part)
+                    access = in_table if ACCESS_EVIDENCE.search(in_table) else page_access(page, url)
             product = {"bank": bank, "name": name}
             if "availability" in columns and (availability := row[columns["availability"]]):
                 product["note"] = f"The comparison site lists availability in {availability}."
@@ -789,7 +955,7 @@ def comparison_page_key(country, url):
 
 def save_comparison_page(database, country, url, page, model, products=None):
     if products is None:
-        products = list(structured_comparison_products(page, country))
+        products = list(structured_comparison_products(page, country, url))
     if not products:
         if model is None:
             return 0
@@ -819,7 +985,7 @@ def save_comparison_page(database, country, url, page, model, products=None):
         if category == "savings":
             if (value > 100 or not isinstance(access, str) or not normalize(access)
                     or normalize(access) not in product_quote
-                    or not re.search(r"easy.access|instant.access|withdraw(?:al|als)? anytime|jederzeit|disponible à tout moment|prelievi in qualsiasi momento|隨時提款|随时取款", access, re.I)):
+                    or not ACCESS_EVIDENCE.search(access)):
                 continue
             terms["access"] = True
             evidence["access"] = normalize(access)
@@ -829,16 +995,15 @@ def save_comparison_page(database, country, url, page, model, products=None):
         offers.append((prefix + identity, country, category, json.dumps(offer, ensure_ascii=False), checked))
 
     with database:
-        if offers:
-            database.execute("DELETE FROM offers WHERE id LIKE ?", (prefix + "%",))
-            database.executemany("INSERT OR REPLACE INTO offers VALUES (?, ?, ?, ?, ?)", offers)
+        # Add and update only: a product missing from one page's list is not proof the bank dropped it.
+        database.executemany("INSERT OR REPLACE INTO offers VALUES (?, ?, ?, ?, ?)", offers)
         database.executemany("INSERT OR REPLACE INTO banks VALUES (?, ?, ?, ?, ?, ?, ?)", banks)
     return len({row[0] for row in offers})
 
 
 def process_comparison_page(database, country, url, page, model):
     identifier = comparison_page_key(country, url)
-    products = list(structured_comparison_products(page, country))
+    products = list(structured_comparison_products(page, country, url))
 
     def saved_count():
         return database.execute(
@@ -887,9 +1052,9 @@ def qualifies_comparison(page, country, url, category):
         return False
     products = {
         (product["bank"].casefold(), product["name"].casefold())
-        for found_category, product, _, value, _, access, _ in structured_comparison_products(page, country)
+        for found_category, product, _, value, _, access, _ in structured_comparison_products(page, country, url)
         if found_category == category and value is not None
-        and (category != "savings" or (access and re.search(r"easy.access|instant.access|withdraw(?:al|als)? anytime|jederzeit|disponible à tout moment|prelievi in qualsiasi momento|隨時提款|随时取款", access, re.I)))
+        and (category != "savings" or (access and ACCESS_EVIDENCE.search(access)))
     }
     return len(products) >= 2
 
@@ -911,8 +1076,94 @@ def recheck_saved_comparison_offers(database, page, entries):
                 save_check(database, source["id"], None, "verified", "Confirmed on comparison page")
                 count += 1
             else:
-                save_check(database, source["id"], None, "unconfirmed", "Comparison page no longer matches saved terms")
+                # Keep the offer listed with its last confirmation date; record that the page has changed.
+                save_check(database, source["id"], None, "changed", "Comparison page no longer matches saved terms")
     return count
+
+
+PREFETCH_WORKERS = 6
+HOST_CONCURRENCY = 2
+
+
+class ParallelDownloads:
+    """Comparison page downloads that are safe to run on worker threads.
+
+    Workers never touch SQLite: blocks recorded before the run come from a snapshot, and new
+    HTTP 403/429 responses are kept here until the main thread applies them. URLs that fail
+    during the run are not retried by the sequential pass, so a dead host costs one timeout.
+    """
+
+    def __init__(self, database):
+        self.blocked = {row["url"] for row in database.execute(
+            "SELECT url FROM blocked_sources WHERE status = 403 OR retry_at > ?", (int(time.time()),))}
+        self.records = {}
+        self.failed = set()
+        self.lock = threading.Lock()
+        self.host_slots = {}
+
+    @staticmethod
+    def key(url):
+        return urlsplit(url)._replace(fragment="").geturl()
+
+    def skip(self, url):
+        key = self.key(url)
+        with self.lock:
+            return key in self.blocked or key in self.failed
+
+    def failed_earlier(self, url):
+        with self.lock:
+            return self.key(url) in self.failed
+
+    def host_slot(self, url):
+        with self.lock:
+            return self.host_slots.setdefault(urlsplit(url).hostname or "",
+                                              threading.BoundedSemaphore(HOST_CONCURRENCY))
+
+    def download(self, url):
+        key = self.key(url)
+        if self.skip(url):
+            raise AccessBlocked("Skipping blocked or failed URL")
+        try:
+            with self.host_slot(url):
+                return fetch_review_page(url)
+        except HTTPError as error:
+            if error.code not in (403, 429):
+                with self.lock:
+                    self.failed.add(key)
+                raise
+            record = blocked_record(key, error)
+            with self.lock:
+                self.records[key] = record
+                self.blocked.add(key)
+            raise AccessBlocked(f"Source returned HTTP {error.code}; {blocked_action(error.code)}") from error
+        except (OSError, ValueError):
+            with self.lock:
+                self.failed.add(key)
+            raise
+
+    def apply(self, database):
+        if self.records:
+            with database:
+                database.executemany("INSERT OR REPLACE INTO blocked_sources VALUES (?, ?, ?)",
+                                     list(self.records.values()))
+
+
+def prefetch_comparisons(database, *, deep):
+    """Run every market's searches and page downloads in parallel to warm the file caches."""
+    downloads = ParallelDownloads(database)
+    started = time.monotonic()
+
+    def warm(country):
+        try:
+            prefetch_country(country, downloads.download, trials=2 if deep else 1, skip_url=downloads.skip)
+        except Exception as error:  # The sequential pass still covers this market.
+            print(f"{country} prefetch: {error}")
+
+    with ThreadPoolExecutor(max_workers=PREFETCH_WORKERS, thread_name_prefix="prefetch") as pool:
+        list(pool.map(warm, COUNTRIES))
+    downloads.apply(database)
+    print(f"Prefetched comparison data for {len(COUNTRIES)} markets in {time.monotonic() - started:.1f}s")
+    return downloads
 
 
 def refresh_comparisons(database, model, progress, *, deep=False):
@@ -931,15 +1182,16 @@ def refresh_comparisons(database, model, progress, *, deep=False):
             (key, int(time.time())),
         ).fetchone() is not None
 
-    for processed, country in enumerate(COUNTRIES, 1):
-        def download_review(url):
-            return fetch_with_cooldown(database, url, fetch_review_page)
+    downloads = prefetch_comparisons(database, deep=deep)
 
-        retired, missing = review_learned_comparisons(country, download_review, qualifies_comparison)
-        if retired:
-            with database:
-                database.executemany("DELETE FROM offers WHERE id LIKE ?",
-                                     ((comparison_page_key(country, url) + "-%",) for url in retired))
+    def download_review(url):
+        if downloads.failed_earlier(url):
+            raise OSError("Download already failed during this refresh")
+        return fetch_with_cooldown(database, url, fetch_review_page)
+
+    for processed, country in enumerate(COUNTRIES, 1):
+        # A retired source is no longer read, but its offers stay until another source confirms a change.
+        _, missing = review_learned_comparisons(country, download_review, qualifies_comparison)
         for _ in range(2 if deep else 1):
             learn_comparison_page(country, download_review, qualifies_comparison, skip_url=blocked_candidate)
         pages = comparison_documents(country, "", download_review, limit=0)

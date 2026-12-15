@@ -51,10 +51,9 @@ def public_offers(database, country, category):
         FROM offers LEFT JOIN checks ON checks.source_id = offers.id
         LEFT JOIN checks AS payment_check ON payment_check.source_id = 'payments:' || offers.id
         WHERE offers.country = ? AND offers.category = ?
-        AND julianday(offers.verified_at) >= julianday('now') - ? / 24.0
-        AND (checks.status IS NULL OR checks.status IN ('verified', 'approved'))
+        AND (checks.status IS NULL OR checks.status IN ('verified', 'approved', 'unreachable', 'changed'))
         ORDER BY offers.id""",
-        (country, category, FRESHNESS_HOURS),
+        (country, category),
     ).fetchall()
     offers = []
     cutoff = datetime.now(timezone.utc) - timedelta(hours=FRESHNESS_HOURS)
@@ -82,6 +81,8 @@ def public_offers(database, country, category):
         if eligible(category, offer["terms"]):
             offers.append(dict(offer, **provider_metadata(offer, country), verified_at=row["verified_at"]))
     unique = {}
+    # Prefer provider-verified terms, then the most recently confirmed duplicate.
+    offers.sort(key=lambda row: row["verified_at"], reverse=True)
     for offer in sorted(offers, key=lambda row: row.get("verification_source") == "comparison"):
         bank = offer["bank"].casefold()
         name = offer["name"].casefold()

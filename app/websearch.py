@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 from html import unescape
 from html.parser import HTMLParser
@@ -29,7 +30,7 @@ MARKET_QUERIES = {
 }
 REVIEW_SITES = {
     "AU": ("finder.com.au", "mozo.com.au"), "CA": ("ratehub.ca", "nerdwallet.com", "canrates.ca", "moneysense.ca"), "CH": ("moneyland.ch", "thebanks.eu"),
-    "DE": ("finanzfluss.de", "finanztip.de", "thebanks.eu"), "ES": ("helpmycash.com", "thebanks.eu"), "FR": ("moneyvox.fr", "comparabanques.fr", "thebanks.eu"),
+    "DE": ("finanzfluss.de", "finanztip.de", "thebanks.eu"), "ES": ("helpmycash.com", "thebanks.eu"), "FR": ("moneyvox.fr", "comparabanques.fr", "detective-banque.fr", "thebanks.eu"),
     "HK": ("moneysmart.hk",), "IE": ("switcher.ie", "ccpc.ie", "bonkers.ie", "thebanks.eu"), "NZ": ("moneyhub.co.nz", "moneycompare.co.nz", "interest.co.nz"),
     "SG": ("moneysmart.sg", "dollarinterest.com"), "UK": ("moneysavingexpert.com", "moneyweek.com", "finder.com", "thebanks.eu", "banks.guide"), "US": ("nerdwallet.com", "usafinanceguides.org", "cnbc.com"),
 }
@@ -63,7 +64,7 @@ def web_search(query, country):
     request = Request(SEARCH_ENDPOINT + "?" + urlencode({"q": query[:550], "count": 8}),
                       headers={"X-Subscription-Token": token, "Accept": "application/json"})
     try:
-        with urlopen(request, timeout=15) as response:
+        with _search_lock, urlopen(request, timeout=15) as response:
             body = json.load(response)
         results = [row["url"] for row in body.get("web", {}).get("results", []) if row.get("url")]
         write_json(path, {"saved_at": int(time.time()), "results": results})
@@ -113,6 +114,8 @@ CATEGORY_PATHS = (
 KEYLESS_PAGE_BYTES = 512 * 1024
 PRODUCT_CATEGORIES = ("checking", "cards", "savings")
 _lite_resume_at = 0
+# Country workers run in parallel; search engines still see one request at a time.
+_search_lock = threading.Lock()
 
 
 class LiteResults(HTMLParser):
@@ -135,6 +138,11 @@ class LiteResults(HTMLParser):
 
 
 def keyless_search(query):
+    with _search_lock:
+        return _keyless_search(query)
+
+
+def _keyless_search(query):
     global _lite_resume_at
     if time.monotonic() >= _lite_resume_at:
         try:
@@ -817,30 +825,68 @@ def review_learned_comparisons(country, download_review, qualifies):
     return retired, missing
 
 
-def learn_comparison_page(country, download_review, qualifies, *, skip_url=None):
-    folder = country_workspace(country)
-    learned = learned_comparisons(country)
-    hosts = comparison_hosts(country, learned)
-    trials = folder / "comparison-trials.json"
-    timestamp = int(time.time())
-    attempted = {url: seen for url, seen in (read_snapshot(trials) or {}).items() if timestamp - seen < 86400}
+def recent_trials(country, timestamp):
+    trials = country_workspace(country) / "comparison-trials.json"
+    return {url: seen for url, seen in (read_snapshot(trials) or {}).items() if timestamp - seen < 86400}
+
+
+def trial_candidates(country, *, skip_url=None):
+    """Unfamiliar keyword results in the order learn_comparison_page tries them."""
+    hosts = comparison_hosts(country, learned_comparisons(country))
+    attempted = recent_trials(country, int(time.time()))
     for category, urls in keyword_pages(country):
         for url in urls:
             host = urlsplit(url).hostname
             if not host or host in hosts or url in attempted or (skip_url and skip_url(url)):
                 continue
-            attempted[url] = timestamp
-            write_json(trials, attempted)
-            page = comparison_page(country, url, download_review)
-            if page and qualifies(page, country, url, category):
-                learned[host] = url
-                write_json(folder / "learned-comparisons.json", learned)
-                health_path = folder / "comparison-health.json"
-                health = read_snapshot(health_path) or {}
-                health[host] = {"category": category, "saved_at": page["saved_at"], "misses": 0}
-                write_json(health_path, health)
-                print(f"{country}: saved comparison source {host}")
-            return
+            yield category, url
+
+
+def learn_comparison_page(country, download_review, qualifies, *, skip_url=None):
+    folder = country_workspace(country)
+    candidate = next(trial_candidates(country, skip_url=skip_url), None)
+    if candidate is None:
+        return
+    category, url = candidate
+    host = urlsplit(url).hostname
+    timestamp = int(time.time())
+    attempted = recent_trials(country, timestamp)
+    attempted[url] = timestamp
+    write_json(folder / "comparison-trials.json", attempted)
+    page = comparison_page(country, url, download_review)
+    if page and qualifies(page, country, url, category):
+        learned = learned_comparisons(country)
+        learned[host] = url
+        write_json(folder / "learned-comparisons.json", learned)
+        health_path = folder / "comparison-health.json"
+        health = read_snapshot(health_path) or {}
+        health[host] = {"category": category, "saved_at": page["saved_at"], "misses": 0}
+        write_json(health_path, health)
+        print(f"{country}: saved comparison source {host}")
+
+
+def prefetch_country(country, download_review, *, trials, skip_url=None):
+    """Warm this country's search and page caches without touching the database.
+
+    Mirrors the downloads a comparison refresh makes, so the sequential pass that follows reads
+    from cache. Pages that need no search go first, so downloads overlap with queued searches.
+    """
+    def warm(url):
+        if not (skip_url and skip_url(url)):
+            comparison_page(country, url, download_review)
+
+    learned = learned_comparisons(country)
+    hosts = comparison_hosts(country, learned)
+    configured = [url for url in load_config("comparison-indexes.json").get(country, [])
+                  if urlsplit(url).scheme == "https" and urlsplit(url).netloc in hosts]
+    for url in dict.fromkeys([*learned.values(), *configured]):
+        warm(url)
+    for index, (_, url) in enumerate(trial_candidates(country, skip_url=skip_url)):
+        if index == trials:
+            break
+        warm(url)
+    for url in comparison_pages(country, "", limit=0):
+        warm(url)
 
 
 def comparison_documents(country, query, download_review, *, limit):

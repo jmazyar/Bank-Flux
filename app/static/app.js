@@ -136,7 +136,7 @@ byId("method").addEventListener("click", () => openDialog("Methodology", [
   element("p", "Cards are grouped by credit, charge or debit. Purchase APR and cash withdrawal terms can differ. Select Details to see the available terms."),
   element("p", "Purchase columns show card issuer fees. Euro-area markets show fees for euro purchases in the EU/EEA. The other markets show fees for domestic purchases in their local currency. Foreign-currency fees apply when the purchase currency differs from the account or card billing currency. ATM charges are shown separately."),
   element("p", "Savings estimates use simple interest before tax, with a constant balance and unchanged rates. The introductory rate applies up to its duration and cap. Any remaining balance and time use the ongoing rate. A dash indicates missing information."),
-  element("p", "The update service checks configured provider documents. Offers expire when their source cannot confirm the terms or the last verification falls outside the freshness window."),
+  element("p", "The update service checks configured provider documents. Offers stay listed with their last confirmation date until a successful check shows the product was withdrawn or its terms changed. A source that is temporarily unreachable does not remove an offer."),
 ]));
 
 function sourceLink(url, label) {
@@ -163,7 +163,7 @@ function showOffer(offer, estimate) {
   const content = [element("p", offer.name)];
   if (offer.verified_at) {
     const date = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeZone: "UTC"}).format(new Date(offer.verified_at));
-    content.push(element("p", offer.verification_source === "comparison" ? `Comparison source checked ${date}` : `Last verified ${date}`));
+    content.push(element("p", offer.verification_source === "comparison" ? `Last confirmed on a comparison site ${date}` : `Last verified ${date}`));
     const links = element("div", null, "offer-links");
     if (offer.bank_website) links.append(sourceLink(offer.bank_website, "Visit bank website"));
     links.append(sourceLink(offer.url, offer.verification_source === "comparison" ? "Comparison source" : "Provider terms"));

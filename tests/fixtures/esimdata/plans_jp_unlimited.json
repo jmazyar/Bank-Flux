@@ -1,0 +1,253 @@
+{
+ "country": {
+  "code": "JP",
+  "name": "Japan"
+ },
+ "total": 228,
+ "providers_matching": 24,
+ "one_per_provider": true,
+ "plans": [
+  {
+   "id": "mobimatter:e3a16779-cff1-4d82-9109-0097619be125",
+   "provider": "mobimatter",
+   "name": "Japan Unlimited 7 Days (via eSIMPlus)",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "9.99 USD",
+   "price_usd": 9.99,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "NTT docomo",
+     "tech": [
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/mobimatter%3Ae3a16779-cff1-4d82-9109-0097619be125?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "roamzo:rzp_70babdbf868673614053afff5c99d761:7d",
+   "provider": "roamzo",
+   "name": "Japan Unlimited, 7 days",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "10.49 USD",
+   "price_usd": 10.49,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "NTT docomo",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "Rakuten Mobile",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "KDDI/au",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "SoftBank",
+     "tech": [
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/roamzo%3Arzp_70babdbf868673614053afff5c99d761%3A7d?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "roamify:esim-japan-7days-ungb-all",
+   "provider": "roamify",
+   "name": "Unlimited, 7 days",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "12.50 USD",
+   "price_usd": 12.5,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "KDDI",
+     "tech": [
+      "4G",
+      "LTE",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/roamify%3Aesim-japan-7days-ungb-all?via=api",
+   "commission": "affiliate",
+   "promo_code": "CEUTVEEQ",
+   "promo_off": "5% off",
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "telcomia:TC-JP-UNL-7D",
+   "provider": "telcomia",
+   "name": "Unlimited, 7 days",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "12.20 EUR",
+   "price_usd": 13.04,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "au (KDDI)",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/telcomia%3ATC-JP-UNL-7D?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T22:03:44.656Z"
+  },
+  {
+   "id": "microesim:48308931494165",
+   "provider": "microesim",
+   "name": "Japan eSIM - SoftBank / KDDI 5G - 7 Days - Unlimited 5Mbps",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "14.75 USD",
+   "price_usd": 14.75,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": null,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [],
+   "buy_url": "https://esimdata.app/go/microesim%3A48308931494165?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "bcesim:5978-6030-7d",
+   "provider": "bcesim",
+   "name": "Japan 5G eSIM [Unlimited], Unlimited, 7 days",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 7,
+   "price": "17.10 USD",
+   "price_usd": 17.1,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "KDDI",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/bcesim%3A5978-6030-7d?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "telroo:japan-unlimited-esim-kddi-10mbps-67590111166516",
+   "provider": "telroo",
+   "name": "Japan Unlimited eSIM — Up to 10 Mbps Unlimited up to 10 Mbps 10 days",
+   "scope": "country",
+   "data": "Unlimited",
+   "data_mb": null,
+   "unlimited": true,
+   "validity_days": 10,
+   "price": "17.99 USD",
+   "price_usd": 17.99,
+   "price_per_gb_usd": null,
+   "five_g": true,
+   "hotspot": null,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": "10 Mbps",
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "KDDI/au",
+     "tech": [
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/telroo%3Ajapan-unlimited-esim-kddi-10mbps-67590111166516?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  }
+ ],
+ "note": "One plan per provider (its best by this ranking) of the 228 that match.",
+ "page": "https://esimdata.app/japan/",
+ "data_updated_at": "2026-12-22T22:03:44.656Z"
+}

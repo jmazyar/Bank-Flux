@@ -1,0 +1,83 @@
+# Build the static site from data/ and publish it to GitHub Pages, then delete the
+# earlier Pages deployments so only the live one is listed.
+# Runs on pushes to main, after each collection (called from collect.yml) and by hand.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:   # these pushes run collect.yml, which deploys afterwards
+      - "bankflux/sources/**"
+      - "curated/**"
+      - ".github/workflows/collect.yml"
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  deployments: write   # to delete earlier deployments
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main   # include the data commit the collector just pushed
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Test
+        run: python -m unittest discover -s tests
+
+      - name: Build
+        run: python -m bankflux.site --out dist
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  cleanup:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete earlier Pages deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Newest first; keep the first (the one just published), delete the rest.
+          # A deployment must be inactive before it can be deleted. Failures only warn.
+          ids=$(gh api --paginate "repos/$REPO/deployments?environment=github-pages&per_page=100" --jq '.[].id')
+          set -- $ids
+          [ $# -le 1 ] && { echo "Nothing to delete."; exit 0; }
+          echo "Keeping deployment $1"
+          shift
+          for id in "$@"; do
+            gh api -X POST "repos/$REPO/deployments/$id/statuses" -f state=inactive > /dev/null \
+              && gh api -X DELETE "repos/$REPO/deployments/$id" > /dev/null \
+              && echo "Deleted deployment $id" \
+              || echo "::warning::Could not delete deployment $id"
+          done

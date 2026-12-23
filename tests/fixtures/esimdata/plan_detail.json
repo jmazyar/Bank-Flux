@@ -1,0 +1,70 @@
+{
+ "plan": {
+  "id": "airwaily:jp-100mb-7days",
+  "provider": "airwaily",
+  "name": "Japan 100 MB / 7 days",
+  "scope": "country",
+  "data": "100 MB",
+  "data_mb": 100,
+  "unlimited": false,
+  "validity_days": 7,
+  "price": "0.19 EUR",
+  "price_usd": 0.2,
+  "price_per_gb_usd": 2.05,
+  "five_g": true,
+  "hotspot": true,
+  "phone_number": false,
+  "kyc": null,
+  "throttle": null,
+  "breakout": null,
+  "networks": [
+   {
+    "country": "JP",
+    "operator": "NTT docomo",
+    "tech": [
+     "5G"
+    ]
+   },
+   {
+    "country": "JP",
+    "operator": "Rakuten Mobile",
+    "tech": [
+     "5G"
+    ]
+   },
+   {
+    "country": "JP",
+    "operator": "KDDI/au",
+    "tech": [
+     "5G"
+    ]
+   },
+   {
+    "country": "JP",
+    "operator": "SoftBank",
+    "tech": [
+     "5G"
+    ]
+   }
+  ],
+  "buy_url": "https://esimdata.app/go/airwaily%3Ajp-100mb-7days?via=api",
+  "commission": "affiliate",
+  "promo_code": "ESIMDATA",
+  "promo_off": "10% off, once per customer",
+  "checked_at": "2026-12-22T18:15:03.648Z",
+  "provider_name": "Airwaily",
+  "countries": [
+   "JP"
+  ],
+  "topup": null,
+  "url": "https://airwaily.com/japan-esim/100mb-7days/",
+  "source": "airwaily:catalog-json"
+ },
+ "price_history": [
+  {
+   "date": "2026-12-11",
+   "price": 0.19,
+   "currency": "EUR"
+  }
+ ]
+}

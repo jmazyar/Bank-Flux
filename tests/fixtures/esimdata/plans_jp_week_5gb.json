@@ -1,0 +1,336 @@
+{
+ "country": {
+  "code": "JP",
+  "name": "Japan"
+ },
+ "total": 3986,
+ "providers_matching": 72,
+ "one_per_provider": true,
+ "plans": [
+  {
+   "id": "onesim:70f9a384-61c2-4e27-9a38-01f6557346ac",
+   "provider": "onesim",
+   "name": "5 GB, 30 days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 30,
+   "price": "2.49 EUR",
+   "price_usd": 2.66,
+   "price_per_gb_usd": 0.53,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "au",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/onesim%3A70f9a384-61c2-4e27-9a38-01f6557346ac?via=api",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "10% off, once per customer",
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "corelinx:cxFflLYXXpcAcuHdALDmhO",
+   "provider": "corelinx",
+   "name": "Japan 5 GB 7 Days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "3.46 USD",
+   "price_usd": 3.46,
+   "price_per_gb_usd": 0.69,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": false,
+   "throttle": null,
+   "breakout": null,
+   "networks": [],
+   "buy_url": "https://esimdata.app/go/corelinx%3AcxFflLYXXpcAcuHdALDmhO?via=api",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "5% off",
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "microesim:46147252814101",
+   "provider": "microesim",
+   "name": "Japan eSIM - SoftBank / KDDI 5G - 7 Days - Total 5GB",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "3.51 USD",
+   "price_usd": 3.51,
+   "price_per_gb_usd": 0.7,
+   "five_g": true,
+   "hotspot": null,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [],
+   "buy_url": "https://esimdata.app/go/microesim%3A46147252814101?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "letsgosim:1262",
+   "provider": "letsgosim",
+   "name": "5 GB, 30 days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 30,
+   "price": "3.70 USD",
+   "price_usd": 3.7,
+   "price_per_gb_usd": 0.74,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "Local partner network",
+     "tech": [
+      "3G",
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/letsgosim%3A1262?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "yoho:variant_01M67D0FX0GCX2KBBY4FR6TXQC",
+   "provider": "yoho",
+   "name": "Japan 5 GB 7 Days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "3.72 USD",
+   "price_usd": 3.72,
+   "price_per_gb_usd": 0.74,
+   "five_g": null,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": "200 kbps",
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "NTT docomo",
+     "tech": [
+      "4G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/yoho%3Avariant_01M67D0FX0GCX2KBBY4FR6TXQC?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "bcesim:526-8294-7d",
+   "provider": "bcesim",
+   "name": "Japan 5G eSIM [Docomo], 5 GB, 7 days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "3.80 USD",
+   "price_usd": 3.8,
+   "price_per_gb_usd": 0.76,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": "256 kbps",
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "NTT DoCoMo",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    },
+    {
+     "operator": "IIJmio",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/bcesim%3A526-8294-7d?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "esimcard:c8fb7bec-053d-408d-b66d-ead2bb13349b",
+   "provider": "esimcard",
+   "name": "5GB eSIM Data for 7 Days for Japan",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "4.13 USD",
+   "price_usd": 4.13,
+   "price_per_gb_usd": 0.83,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [],
+   "buy_url": "https://esimdata.app/go/esimcard%3Ac8fb7bec-053d-408d-b66d-ead2bb13349b?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "globalpass:1728a848-d47f-4eb4-88b0-3660fccbf047",
+   "provider": "globalpass",
+   "name": "Japan 5 GB 30 Days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 30,
+   "price": "3.90 EUR",
+   "price_usd": 4.17,
+   "price_per_gb_usd": 0.83,
+   "five_g": null,
+   "hotspot": null,
+   "phone_number": null,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [],
+   "buy_url": "https://esimdata.app/go/globalpass%3A1728a848-d47f-4eb4-88b0-3660fccbf047?via=api",
+   "commission": "affiliate",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  },
+  {
+   "id": "esimx:japan-5gb-7days",
+   "provider": "esimx",
+   "name": "Japan 5GB 7Days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "4.30 USD",
+   "price_usd": 4.3,
+   "price_per_gb_usd": 0.86,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": false,
+   "throttle": null,
+   "breakout": "JP",
+   "networks": [
+    {
+     "operator": "Softbank",
+     "tech": [
+      "4G",
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/esimx%3Ajapan-5gb-7days?via=api",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null,
+   "checked_at": "2026-12-18T18:15:02.648Z"
+  },
+  {
+   "id": "airwaily:jp-5gb-30days-weekly",
+   "provider": "airwaily",
+   "name": "Japan 5 GB / 7 days",
+   "scope": "country",
+   "data": "5 GB",
+   "data_mb": 5120,
+   "unlimited": false,
+   "validity_days": 7,
+   "price": "4.11 EUR",
+   "price_usd": 4.39,
+   "price_per_gb_usd": 0.88,
+   "five_g": true,
+   "hotspot": true,
+   "phone_number": false,
+   "kyc": null,
+   "throttle": null,
+   "breakout": null,
+   "networks": [
+    {
+     "operator": "NTT docomo",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "Rakuten Mobile",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "KDDI/au",
+     "tech": [
+      "5G"
+     ]
+    },
+    {
+     "operator": "SoftBank",
+     "tech": [
+      "5G"
+     ]
+    }
+   ],
+   "buy_url": "https://esimdata.app/go/airwaily%3Ajp-5gb-30days-weekly?via=api",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "10% off, once per customer",
+   "checked_at": "2026-12-22T18:15:03.648Z"
+  }
+ ],
+ "note": "One plan per provider (its best by this ranking) of the 3986 that match.",
+ "page": "https://esimdata.app/japan/",
+ "data_updated_at": "2026-12-22T22:03:44.656Z"
+}

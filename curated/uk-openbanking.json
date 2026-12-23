@@ -1,0 +1,19 @@
+{
+ "about": "Open Banking Open Data API v2.2 personal current account endpoints. active=false entries were probed on 2026-12-23 and did not answer; they are kept for reference and not requested.",
+ "endpoints": [
+  {"name": "HSBC UK", "brands": ["HSBC UK", "first direct"], "url": "https://api.hsbc.com/open-banking/v2.2/personal-current-accounts", "accept": "*/*", "active": true, "checked": "2026-12-23", "status": "ok (needs Accept */*, 406 with application/json)"},
+  {"name": "Santander UK", "brands": ["Santander"], "url": "https://openbanking.santander.co.uk/sanuk/external/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok"},
+  {"name": "NatWest", "brands": ["NatWest"], "url": "https://openapi.natwest.com/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok"},
+  {"name": "Royal Bank of Scotland", "brands": ["Royal Bank of Scotland"], "url": "https://openapi.rbs.co.uk/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok"},
+  {"name": "Ulster Bank", "brands": ["Ulster Bank"], "url": "https://openapi.ulsterbank.co.uk/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok"},
+  {"name": "Danske Bank", "brands": ["Danske Bank"], "url": "https://obp-data.danskebank.com/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok"},
+  {"name": "Nationwide", "brands": ["Nationwide"], "url": "https://openapi.nationwide.co.uk/open-banking/v2.2/personal-current-accounts", "active": true, "checked": "2026-12-23", "status": "ok (Brand is an object, not a list)"},
+  {"name": "Lloyds Bank", "brands": ["Lloyds Bank"], "url": "https://api.lloydsbank.com/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "403 blocked"},
+  {"name": "Halifax", "brands": ["Halifax"], "url": "https://api.halifax.co.uk/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "403 blocked"},
+  {"name": "Bank of Scotland", "brands": ["Bank of Scotland"], "url": "https://api.bankofscotland.co.uk/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "403 blocked"},
+  {"name": "Barclays", "brands": ["Barclays"], "url": "https://atlas.api.barclays/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "404 (v2.3 also 404)"},
+  {"name": "TSB", "brands": ["TSB"], "url": "https://apis.tsb.co.uk/apis/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "404; api.tsb.co.uk does not resolve"},
+  {"name": "Metro Bank", "brands": ["Metro Bank"], "url": "https://openbanking.metrobankonline.co.uk/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "503 twice"},
+  {"name": "Co-operative Bank", "brands": ["The Co-operative Bank"], "url": "https://api.co-operativebank.co.uk/open-banking/v2.2/personal-current-accounts", "active": false, "checked": "2026-12-23", "status": "host does not resolve; no working endpoint found"}
+ ]
+}

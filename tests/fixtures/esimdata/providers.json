@@ -1,0 +1,164 @@
+{
+ "providers": [
+  {
+   "slug": "airalo",
+   "name": "Airalo",
+   "homepage": "https://www.airalo.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "airhub",
+   "name": "Airhub",
+   "homepage": "https://www.airhubapp.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "airwaily",
+   "name": "Airwaily",
+   "homepage": "https://airwaily.com",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "10% off, once per customer"
+  },
+  {
+   "slug": "aloesim",
+   "name": "ALO eSIM",
+   "homepage": "https://aloesim.am",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "alooui",
+   "name": "AloOui",
+   "homepage": "https://www.alooui.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "alosim",
+   "name": "aloSIM",
+   "homepage": "https://alosim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "altesim",
+   "name": "Alt eSIM",
+   "homepage": "https://altesim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "bcesim",
+   "name": "Billion Connect",
+   "homepage": "https://www.billionconnect.net",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "breeze",
+   "name": "Breeze",
+   "homepage": "https://breezesim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "buyukesim",
+   "name": "BuyUKeSIM",
+   "homepage": "https://buyukesim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "corelinx",
+   "name": "Corelinx",
+   "homepage": "https://corelinx.net",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "5% off"
+  },
+  {
+   "slug": "drimsim",
+   "name": "Drimsim",
+   "homepage": "https://drimsim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "esim2fly",
+   "name": "eSIM2Fly",
+   "homepage": "https://esim2fly.com/",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "esimcard",
+   "name": "eSIMCard",
+   "homepage": "https://esimcard.com/",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "esimker",
+   "name": "esimker",
+   "homepage": "https://esimker.com",
+   "commission": "affiliate",
+   "promo_code": "ESIMDATA",
+   "promo_off": "no discount"
+  },
+  {
+   "slug": "esimprime",
+   "name": "eSIM Prime",
+   "homepage": "https://esimprime.com/",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "esimx",
+   "name": "eSIMX",
+   "homepage": "https://esimx.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "etravelsim",
+   "name": "eTravelSim",
+   "homepage": "https://etravelsim.com",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "fastconnect",
+   "name": "FastConnect",
+   "homepage": "https://fast-connect.net",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  },
+  {
+   "slug": "firsty",
+   "name": "Firsty",
+   "homepage": "https://www.firsty.app",
+   "commission": "none",
+   "promo_code": null,
+   "promo_off": null
+  }
+ ]
+}

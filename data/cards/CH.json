@@ -1,0 +1,3 @@
+{"offers": [
+  {"category": "cards", "country": "CH", "currency": "CHF", "evidence": {"page": "without an annual fee; get up to 1% cashback"}, "first_seen": "2026-11-30T20:11:37+00:00", "id": "ch-swisscard-cashback", "last_changed": "2026-12-23T01:23:57+00:00", "last_confirmed": "2026-12-23T03:08:39+00:00", "name": "Cashback Cards", "note": "The card pair includes an American Express card and a Visa or Mastercard.", "provider": "Swisscard", "source": {"id": "official-pages", "kind": "provider", "url": "https://www.cashback-cards.ch/en"}, "terms": {"annual_fee": 0, "card_type": "Credit", "rewards": "Up to 1% cashback"}, "url": "https://www.cashback-cards.ch/en"}
+]}

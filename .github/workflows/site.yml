@@ -1,0 +1,57 @@
+# Build the static site from data/ and publish it to GitHub Pages.
+# Runs on pushes to main, after each collection (called from collect.yml) and by hand.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:   # these pushes run collect.yml, which deploys afterwards
+      - "bankflux/sources/**"
+      - "curated/**"
+      - ".github/workflows/collect.yml"
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main   # include the data commit the collector just pushed
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Test
+        run: python -m unittest discover -s tests
+
+      - name: Build
+        run: python -m bankflux.site --out dist
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,78 @@
+# Data collection, started by hand (Actions -> Collect -> Run workflow) or by a push
+# that changes a source. Free for public repositories. Collects offers, commits data/
+# when it changed, then rebuilds and deploys the site.
+name: Collect
+
+on:
+  push:
+    branches: [main]
+    paths:   # new or changed sources: collect straight away
+      - "bankflux/sources/**"
+      - "curated/**"
+      - ".github/workflows/collect.yml"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Source ids to run, space separated (empty = all)"
+        required: false
+        default: ""
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests
+
+      - name: Collect offers
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          if [ -n "$ONLY" ]; then
+            python -m bankflux.collect --only $ONLY
+          else
+            python -m bankflux.collect
+          fi
+
+      - name: Commit data
+        run: |
+          # Commit as the repository owner, with their GitHub noreply address.
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            summary=$(git diff --cached --shortstat | sed 's/^ //')
+            git commit -m "Data: $(date -u +%Y-%m-%d) ($summary)"
+            # Commits may have been pushed while collecting: put the data commit on top.
+            pushed=false
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then pushed=true; break; fi
+              sleep 10
+            done
+            [ "$pushed" = true ] || { echo "Could not push the data commit"; exit 1; }
+          fi
+
+  # Commits made with GITHUB_TOKEN do not trigger other workflows, so deploy from here.
+  deploy:
+    needs: collect
+    uses: ./.github/workflows/site.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
